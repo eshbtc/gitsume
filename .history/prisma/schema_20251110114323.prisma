@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  githubId  String   @unique
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  repos         Repo[]
+  contributions Contribution[]
+  bullets       Bullet[]
+
+  @@map("users")
+}
+
+model Repo {
+  id          String   @id @default(cuid())
+  githubId    Int
+  name        String
+  fullName    String
+  description String?
+  url         String
+  isPrivate   Boolean  @default(false)
+  isFork      Boolean  @default(false)
+  language    String?
+  stars       Int      @default(0)
+  forks       Int      @default(0)
+  createdAt   DateTime
+  updatedAt   DateTime @updatedAt
+  syncedAt    DateTime?
+
+  // Relations
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions Contribution[]
+  bullets      Bullet[]
+
+  @@unique([userId, githubId])
+  @@unique([userId, fullName])
+  @@map("repos")
+}
+
+model Contribution {
+  id        String   @id @default(cuid())
+  type      String   // 'commit', 'pr', 'issue', 'review'
+  title     String?
+  url       String
+  createdAt DateTime
+  mergedAt  DateTime?
+  closedAt  DateTime?
+
+  // Relations
+  userId String
+  repoId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repo   Repo   @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, url])
+  @@map("contributions")
+}
+
+model Bullet {
+  id          String   @id @default(cuid())
+  content     String
+  category    String   // 'development', 'leadership', 'collaboration', etc.
+  isPublic    Boolean  @default(true)
+  isGenerated Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userId String
+  repoId String?
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repo   Repo?  @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@map("bullets")
+}
